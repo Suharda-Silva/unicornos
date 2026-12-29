@@ -1,0 +1,94 @@
+:root {
+  color-scheme: dark;
+  --bg: #111318;
+  --panel: #1b1e24;
+  --line: #2d323b;
+  --text: #e8eaed;
+  --muted: #9aa0aa;
+  --good: #55d187;
+  --warn: #e2b93b;
+  --bad: #f06a6a;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 28px;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1180px;
+  margin: 0 auto 22px;
+}
+
+h1 { margin: 0; font-size: 24px; font-weight: 600; }
+h2 { margin: 0 0 14px; font-size: 14px; font-weight: 600; }
+.subtitle { margin: 3px 0 0; color: var(--muted); }
+
+.badge {
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.badge.pending { background: #30343d; color: var(--muted); }
+.badge.healthy { background: #173d2b; color: var(--good); }
+.badge.warning { background: #423718; color: var(--warn); }
+.badge.compromised { background: #462020; color: var(--bad); }
+
+main {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.panel {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.panel.wide { grid-column: 1 / -1; }
+
+.facts {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 7px 12px;
+  margin: 0;
+}
+
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+
+.checks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.check { display: flex; gap: 9px; align-items: baseline; }
+.check .dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--muted); }
+.check.ok .dot { background: var(--good); }
+.check.warn .dot { background: var(--warn); }
+.check.bad .dot { background: var(--bad); }
+.check small { display: block; color: var(--muted); }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+th { color: var(--muted); font-size: 12px; font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td.empty { color: var(--muted); text-align: center; }
+
+@media (max-width: 760px) {
+  body { padding: 16px; }
+  main { grid-template-columns: 1fr; }
+  .panel.wide { grid-column: auto; }
+}
