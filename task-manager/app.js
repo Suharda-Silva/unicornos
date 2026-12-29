@@ -14,6 +14,7 @@ const REQUIRED_EXPORTS = [
   "unikern_capability_mask",
 ];
 
+const KERNEL_NAMES = ["UniKern.wasm", "unikern.wasm", "kernel.wasm"];
 const STATE_NAMES = ["stopped", "running", "crashed", "starting"];
 const EVENT_NAMES = ["stopped", "running", "crashed", "starting"];
 const BOOT_MAGIC = 0x554e494b;
@@ -63,6 +64,14 @@ async function digest(bytes) {
   return [...new Uint8Array(hash)].map(value => value.toString(16).padStart(2, "0")).join("");
 }
 
+async function loadKernel() {
+  for (const name of KERNEL_NAMES) {
+    const response = await fetch(name, { cache: "no-store" });
+    if (response.ok) return { name, bytes: await response.arrayBuffer() };
+  }
+  throw new Error(`Kernel WASM not found. Expected one of: ${KERNEL_NAMES.join(", ")}`);
+}
+
 function readName(kernel, index) {
   const ptr = kernel.unikern_module_name_ptr(index);
   const len = kernel.unikern_module_name_len(index);
@@ -80,10 +89,7 @@ async function loadManifest() {
 }
 
 async function main() {
-  const response = await fetch("kernel.wasm", { cache: "no-store" });
-  if (!response.ok) throw new Error(`kernel.wasm not found (HTTP ${response.status})`);
-
-  const bytes = await response.arrayBuffer();
+  const { name: kernelName, bytes } = await loadKernel();
   const sha256 = await digest(bytes);
   const module = await WebAssembly.compile(bytes);
   const imports = WebAssembly.Module.imports(module);
@@ -97,6 +103,7 @@ async function main() {
   const securityMode = kernel.unikern_security_mode();
   const capabilityMask = kernel.unikern_capability_mask();
 
+  fact("Artifact", kernelName);
   fact("SHA-256", sha256);
   fact("ABI", `${abi}${manifest ? ` / expected ${manifest.abi}` : " / manifest missing"}`);
   fact("Boot magic", `0x${magic.toString(16).padStart(8, "0")}`);
@@ -114,7 +121,7 @@ async function main() {
     check("Boot magic is invalid", "bad", `received 0x${magic.toString(16)}`);
   }
 
-  const missing = REQUIRED_EXPORTS.filter(name => !exports.includes(name));
+  const missing = REQUIRED_EXPORTS.filter(exportName => !exports.includes(exportName));
   if (missing.length === 0) {
     check("Required observability exports are present", "ok");
   } else {
@@ -168,11 +175,11 @@ async function main() {
     const state = kernel.unikern_module_state(index);
     const crashes = kernel.unikern_module_crashes(index);
     const caps = kernel.unikern_module_caps(index);
-    const name = readName(kernel, index);
-    if (expectedModules[index] && expectedModules[index] !== name) moduleMismatch = true;
+    const moduleName = readName(kernel, index);
+    if (expectedModules[index] && expectedModules[index] !== moduleName) moduleMismatch = true;
 
     const row = document.createElement("tr");
-    for (const value of [index + 1, STATE_NAMES[state] || `unknown (${state})`, crashes, `0x${caps.toString(16).padStart(4, "0")}`, name]) {
+    for (const value of [index + 1, STATE_NAMES[state] || `unknown (${state})`, crashes, `0x${caps.toString(16).padStart(4, "0")}`, moduleName]) {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.append(cell);
