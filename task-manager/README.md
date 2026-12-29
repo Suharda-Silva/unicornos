@@ -1,10 +1,16 @@
 # UnicornOS Task Manager
 
-The Task Manager is a separate, read-only diagnostic application. It loads a private copy of `kernel.wasm`, inspects the observability ABI, and reports module and event state without calling lifecycle or command functions.
+The Task Manager is a separate, read-only diagnostic application. It loads a private copy of the UniKern WASM artifact, inspects the observability ABI, and reports module and event state without calling lifecycle or command functions.
+
+It accepts any of these filenames:
+
+- `UniKern.wasm`
+- `unikern.wasm`
+- `kernel.wasm`
 
 ## Run locally
 
-Copy the compiled UniKern WASM into this directory as `kernel.wasm`, then serve the folder:
+Copy the compiled UniKern WASM into this directory without renaming it, then serve the folder:
 
 ```bash
 python -m http.server 8081
@@ -17,7 +23,7 @@ Open `http://localhost:8081/`.
 After building a release kernel, replace the empty `sha256` in `kernel-manifest.json` with the artifact hash:
 
 ```bash
-sha256sum kernel.wasm
+sha256sum UniKern.wasm
 ```
 
 The Task Manager reports `warning` when the hash is missing and `compromised` when it does not match.

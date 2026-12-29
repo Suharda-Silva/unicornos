@@ -6,6 +6,6 @@
   "bootloader": {
     "name": "browser-wasm",
     "version": "1",
-    "kernel": "kernel.wasm"
+    "kernel": "UniKern.wasm"
   }
 }
