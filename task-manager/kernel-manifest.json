@@ -1,0 +1,11 @@
+{
+  "version": "0.3.0",
+  "abi": 3,
+  "sha256": "",
+  "modules": ["clock", "vfs"],
+  "bootloader": {
+    "name": "browser-wasm",
+    "version": "1",
+    "kernel": "kernel.wasm"
+  }
+}
