@@ -19,12 +19,21 @@ place.
 ## Security claims
 
 The Task Manager observer is read-only and separate from any recovery
-authority. For the pinned UniKern 0.3.2 artifact, it checks the exact WASM
-SHA-256 against the local pin and the v1 release manifest. It validates
+authority. For the pinned UniKern 0.4.0, ABI 4 artifact, it checks the exact
+WASM SHA-256 against the local pin and the v1 release manifest. It validates
 manifest structure and internal artifact, module manifest and bundle hash
 bindings, and checks module files and the bundle archive when available.
 Detected content mismatches and malformed manifests produce a compromised
-verdict before WASM instantiation.
+verdict. It compiles the artifact to inspect imports and exports but does
+not instantiate a private kernel.
+
+The Task Manager connects to the same-origin kernel host using protocol v1
+as an observer, and requests snapshots and subscribes to events. Snapshot
+data feeds behavioural health checks and the live modules, IPC, event and
+principal views. Missing or stale snapshots are unknown or warning, never
+healthy. Snapshot values are host self-reports, not authenticated evidence.
+The principal list contains same-origin unauthenticated clients and their
+protocol roles, not verified human, bot or agent identities.
 
 These checks establish content consistency with the supplied manifest, not
 the authenticity of the manifest or its claimed build. The browser Task
@@ -34,7 +43,11 @@ content manifest therefore remains attestation-unknown and cannot be called
 fully verified by this page. Verify GitHub provenance separately with a
 trusted verifier.
 
-Browser-profile health checks do not prove the browser, web server or host
-operating system is uncompromised. The Task Manager inspects a private kernel
-copy, not the live terminal kernel. No offline project signing key or native
-secure-boot attestation is implemented.
+Browser-profile health checks do not prove the browser, web server, kernel
+host or host operating system is uncompromised. There is no client
+authentication, and same-origin scripts can request the control role. The
+observer restriction is protocol enforcement rather than cryptographic
+isolation. Stop, lock and repair actions are not part of the observer; they
+require a future authenticated and authorised control or recovery service
+with confirmation and audit logging. No offline project signing key or
+native secure-boot attestation is implemented.

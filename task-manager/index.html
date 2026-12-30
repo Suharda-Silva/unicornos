@@ -10,7 +10,7 @@
   <header>
     <div>
       <h1>Task Manager</h1>
-      <p class="subtitle">Read-only kernel inspection</p>
+      <p class="subtitle">Read-only live kernel observer</p>
     </div>
     <span id="verdict" class="badge pending">checking</span>
   </header>
@@ -37,13 +37,36 @@
     </section>
 
     <section class="panel wide">
-      <h2>Event log</h2>
+      <h2>IPC counters</h2>
+      <table>
+        <thead><tr><th>Sent</th><th>Received</th><th>Dropped</th><th>Denied</th><th>Queue depth</th></tr></thead>
+        <tbody id="ipc"></tbody>
+      </table>
+    </section>
+
+    <section class="panel wide">
+      <h2>Connected principals</h2>
+      <p class="subtitle">Same-origin unauthenticated clients reported by the host. Roles are not verified identities.</p>
+      <table>
+        <thead><tr><th>Client ID</th><th>Role</th><th>Connected at</th></tr></thead>
+        <tbody id="principals"></tbody>
+      </table>
+    </section>
+
+    <section class="panel wide">
+      <h2>Sequenced event ring</h2>
+      <p id="event-truncation" class="subtitle"></p>
       <table>
         <thead>
-          <tr><th>Sequence</th><th>Module</th><th>Code</th><th>Meaning</th></tr>
+          <tr><th>Sequence</th><th>Module</th><th>State</th></tr>
         </thead>
         <tbody id="events"></tbody>
       </table>
+    </section>
+
+    <section class="panel wide">
+      <h2>Live notifications</h2>
+      <ul id="live-events" class="checks"></ul>
     </section>
   </main>
 

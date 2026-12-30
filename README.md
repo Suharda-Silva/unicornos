@@ -35,39 +35,47 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 | Compatibility layers | Kernel build artifacts |
 | Installer and integrated releases | Release provenance for kernel artifacts |
 
-## Current status: v0.3.2 verification baseline
+## Current status: v0.4.0 live observer
 
 The first system component is the read-only Task Manager in
-[`task-manager/`](task-manager/). Against UniKern 0.3.2, ABI 4, it:
+[`task-manager/`](task-manager/). Against the pinned UniKern 0.4.0, ABI 4 artifact, it:
 
-- Loads the canonical `unikern.wasm` artifact, with temporary fallbacks for
-  older filenames.
-- Checks imports and required exports structurally before instantiation.
+- Loads only the canonical `unikern.wasm` artifact.
+- Checks imports and required exports structurally without instantiating the
+  artifact.
 - Compares the exact WASM bytes against the pinned SHA-256 and the v1
   `unikern-release-manifest.json`, including its version, ABI, artifact name,
   module manifest hashes and bundle inventory. It checks module files and the
   bundle archive when those files are available alongside the Task Manager.
-- Instantiates a private copy to inspect boot magic, actual ABI, security
-  mode, module registry, capability masks, startable flags and sequenced
-  events with explicit bounds.
+- Connects to the same-origin UniKern SharedWorker host as a protocol-v1
+  observer. The page requests snapshots and subscribes to events; it never
+  instantiates a private kernel or sends control messages.
+- Shows host-reported module states, crash counts and capabilities, the
+  sequenced event ring and its truncation marker, IPC counters, and connected
+  client principals.
 - Reports integrity, structural safety, behavioural health and attestation
   separately. Detected content mismatches and malformed or internally
-  inconsistent manifests are rejected before WASM instantiation.
+  inconsistent manifests remain integrity failures.
 - Reports attestation as unsigned, mismatched or unknown. The browser Task
   Manager does not verify GitHub provenance, so it never reports an artifact
   as attested or fully verified.
 
-Known limitation: the Task Manager instantiates a private copy of the kernel.
-It verifies the artifact and a fresh boot, but it does not yet observe the
-live terminal kernel. Live observation arrives with the single kernel host
-worker milestone, where the terminal and observer connect through separate
-channels and the observer protocol has no mutation operation.
+If the live host is missing or its snapshot is stale, the page labels its
+results artifact-only and reports behavioural health as unknown or warning.
+It never substitutes a private kernel instance. Live snapshot content is a
+host self-report, not independently authenticated evidence.
 
 The release manifest is content-checked, not authenticated. Browser code does
 not verify GitHub's attestation signature or certificate chain, and metadata
 served by the same web origin is not an independent trust anchor. A GitHub
 attestation must be verified separately with a trusted verifier before
 provenance can be claimed.
+
+The observer connection has no authentication. Principals are same-origin
+clients reported by the host, not verified users, bots or agents. Observer
+read-only enforcement is protocol policy, not cryptographic isolation. Stop,
+lock and repair actions belong to a future authenticated control or recovery
+service and are not available in the Task Manager.
 
 ## Trust boundary
 
@@ -84,8 +92,8 @@ measured boot and hardware roots of trust where available.
 
 UnicornOS consumes pinned UniKern releases rather than copying kernel source.
 
-- Pin UniKern 0.3.2, ABI 4 and SHA-256
-  `6513c1b5f7266be7febe62e68823c17fbc2fb76451183ece9531d0cba225c6fc` in
+- Pin UniKern 0.4.0, ABI 4 and SHA-256
+  `6e7cea81bbb534a19e3b0ad77cc8e4b7a4ee937991063f0efd69d8b6750b86b7` in
   `task-manager/kernel-manifest.json`.
 - Check v1 release manifest content and hash bindings. This does not verify
   GitHub build provenance.
@@ -100,7 +108,7 @@ UnicornOS consumes pinned UniKern releases rather than copying kernel source.
 1. v0.3.1: correctness, tests and trust baseline in both repositories.
 2. v0.3.2: release manifest content verification and explicit attestation
    status; browser provenance verification remains unimplemented.
-3. v0.4.0: single live kernel host worker with terminal and observer channels.
+3. v0.4.0: single live kernel host worker and read-only Task Manager observer.
 4. v0.5.0: portable core adapters and deterministic simulator.
 5. Real modules, IPC delivery and VFS.
 6. Host bridge permissions and capability-scoped MCP service.
