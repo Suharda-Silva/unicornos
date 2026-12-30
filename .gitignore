@@ -1,0 +1,3 @@
+task-manager/*.wasm
+.DS_Store
+*.log

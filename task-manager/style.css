@@ -92,3 +92,5 @@ td.empty { color: var(--muted); text-align: center; }
   main { grid-template-columns: 1fr; }
   .panel.wide { grid-column: auto; }
 }
+
+.check.info .dot { background: #7c8db5; }
