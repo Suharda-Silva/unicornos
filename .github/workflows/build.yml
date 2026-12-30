@@ -1,0 +1,23 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Show Node.js version
+        run: node --version
+      - name: Task Manager verdict tests
+        run: node --test tests/task-manager.test.mjs
+      - name: Check JavaScript syntax
+        run: |
+          node --check task-manager/app.js
+          node --check task-manager/verdict.js
