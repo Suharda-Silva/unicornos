@@ -49,8 +49,10 @@ Verdict rules:
 
 - Missing required exports or unexpected imports: compromised, and the kernel
   is not instantiated.
-- Artifact, pinned hash, release manifest, ABI, or available bundle hash
-  mismatch: compromised, and the kernel is not instantiated.
+- Pinned hash, release-manifest metadata, artifact name, or available bundle
+  hash mismatch: compromised before instantiation.
+- Actual ABI mismatch: compromised after the private kernel copy is
+  instantiated.
 - A malformed or internally inconsistent release manifest: compromised.
 - Missing release manifest: unsigned and warning. A valid manifest with no
   verified provenance: unknown and warning. Neither can produce a healthy

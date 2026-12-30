@@ -43,12 +43,13 @@ The first system component is the read-only Task Manager in
 - Loads the canonical `unikern.wasm` artifact, with temporary fallbacks for
   older filenames.
 - Checks imports and required exports structurally before instantiation.
-- Verifies boot magic, ABI, security mode, module registry, capability masks,
-  startable flags and sequenced events with explicit bounds.
 - Compares the exact WASM bytes against the pinned SHA-256 and the v1
   `unikern-release-manifest.json`, including its version, ABI, artifact name,
   module manifest hashes and bundle inventory. It checks module files and the
   bundle archive when those files are available alongside the Task Manager.
+- Instantiates a private copy to inspect boot magic, actual ABI, security
+  mode, module registry, capability masks, startable flags and sequenced
+  events with explicit bounds.
 - Reports integrity, structural safety, behavioural health and attestation
   separately. Detected content mismatches and malformed or internally
   inconsistent manifests are rejected before WASM instantiation.
