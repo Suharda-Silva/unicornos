@@ -1,36 +1,48 @@
 # UnicornOS Task Manager
 
-The Task Manager is a separate, read-only diagnostic application. It loads a
-private copy of the UniKern WASM artifact, checks it structurally and against
-the pinned hash before instantiation, inspects ABI 4 observability exports
-with explicit bounds, and reports integrity, structural safety, behavioural
-health and attestation as separate categories.
+The Task Manager is a read-only diagnostic application. It checks the
+canonical UniKern WASM artifact and its release metadata, then connects to the
+same-origin UniKern SharedWorker as a protocol-v1 observer. It requests live
+snapshots and subscribes to events. It does not instantiate a private kernel
+or send mutating messages.
 
-It does not yet observe the live terminal kernel. That requires the single
-kernel host worker milestone, with separate terminal and observer channels.
+The live view reports modules, states, crashes and capabilities, IPC
+counters, the sequenced event ring and its truncation marker, and connected
+principals. Principals are only same-origin unauthenticated clients reported
+by the host. Their IDs and roles are not verified user, bot or agent
+identities.
+
+If no SharedWorker host is available, or its latest snapshot is stale, the
+page clearly falls back to artifact-only checks and behavioural health is
+unknown or warning, never healthy. A live snapshot is a host self-report. It
+does not prove the browser, server, host operating system or kernel host is
+trustworthy.
 
 ## Run locally
 
-Copy the compiled UniKern artifact into this directory with the canonical
-name and its release manifest. If available, also copy the bundle archive
-named by `bundle.name` and module manifests at their listed paths. Then serve
-the folder:
+Serve this directory at `/task-manager/` on the same origin as the UniKern
+host worker at `/kernel-host.js`. The host worker and its protocol module,
+kernel artifact and module files must be installed at the paths expected by
+the UniKern web release. Copy the compiled UniKern artifact into this
+directory with the canonical name and its release manifest for the Task
+Manager's independent artifact checks. If available, also copy the bundle
+archive named by `bundle.name` and module manifests at their listed paths:
 
 ```bash
-cp /path/to/unikern.wasm /path/to/unikern-release-manifest.json .
+cp /path/to/unikern.wasm /path/to/unikern-release-manifest.json task-manager/
 python3 -m http.server 8081
 ```
 
-Open <http://localhost:8081/>.
-
-Temporary fallbacks for `UniKern.wasm` and `kernel.wasm` from older downloads
-will be removed in v0.4.0. New workflows must use `unikern.wasm`.
+Open <http://localhost:8081/task-manager/>. The host is addressed as a
+SharedWorker named `unikern-kernel-host` using protocol version 1. If the
+host is not installed or SharedWorker is unavailable, the application does
+not start a substitute kernel and shows artifact-only results.
 
 ## Release manifest
 
-`kernel-manifest.json` pins UniKern 0.3.2, ABI 4, the expected SHA-256,
+`kernel-manifest.json` pins UniKern 0.4.0, ABI 4, the expected SHA-256,
 expected modules and bootloader artifact name. The pinned WASM SHA-256 is
-`6513c1b5f7266be7febe62e68823c17fbc2fb76451183ece9531d0cba225c6fc`.
+`6e7cea81bbb534a19e3b0ad77cc8e4b7a4ee937991063f0efd69d8b6750b86b7`.
 `unikern-release-manifest.json` is the release's v1 content manifest. Keep it
 beside `unikern.wasm`:
 
@@ -38,41 +50,47 @@ beside `unikern.wasm`:
 sha256sum unikern.wasm
 ```
 
-Before instantiation, the Task Manager checks the release manifest schema,
-version and ABI against the pin, the canonical artifact name, the exact WASM
-bytes, and the manifest's module and bundle hash bindings. It verifies module
-manifest files and the web bundle archive when available alongside the
-Task Manager. It does not unpack the web bundle archive or independently
-authenticate release metadata.
+The Task Manager checks the release manifest schema, version and ABI against
+the pin, the canonical artifact name, the exact WASM bytes, and the
+manifest's module and bundle hash bindings. It checks module manifest files
+and the web bundle archive when available alongside the Task Manager. It
+compiles the WASM to inspect imports and exports, but does not instantiate it.
+It does not unpack the web bundle archive or independently authenticate
+release metadata.
 
 Verdict rules:
 
-- Missing required exports or unexpected imports: compromised, and the kernel
-  is not instantiated.
+- Missing required exports or unexpected imports: compromised.
 - Pinned hash, release-manifest metadata, artifact name, or available bundle
-  hash mismatch: compromised before instantiation.
-- Actual ABI mismatch: compromised after the private kernel copy is
-  instantiated.
+  hash mismatch: compromised.
 - A malformed or internally inconsistent release manifest: compromised.
 - Missing release manifest: unsigned and warning. A valid manifest with no
   verified provenance: unknown and warning. Neither can produce a healthy
-  verdict.
+  attestation verdict.
 - An externally verified attestation would be a separate `attested` state,
   but this browser implementation does not produce that state.
-- Truncated event log: warning with the oldest retained sequence.
+- A live snapshot reporting an unexpected ABI, version or boot state lowers
+  behavioural health. Snapshot data is self-reported by the host.
+- Missing or stale live snapshot: behavioural health is unknown or warning,
+  never healthy; artifact and release checks remain separate.
+- Truncated live event log: warning with the oldest retained sequence.
 
 ## Trust boundary
 
-The Task Manager can detect a corrupted or unexpected kernel artifact and
-reported policy violations. It checks content consistency, not provenance
+The Task Manager checks artifact content consistency, not provenance
 authenticity. It does not verify GitHub's attestation signature, certificate
 chain, repository identity or workflow identity. The release manifest is
 served from the same origin and is not an independent trust anchor.
 
-Use a trusted GitHub attestation verifier separately before claiming that
+Live states, counters, events and principals are host self-reports. The
+observer role is fixed by the host protocol, but same-origin scripts are not
+authenticated and protocol enforcement is not cryptographic isolation. Use
+a trusted GitHub attestation verifier separately before claiming that
 GitHub produced the manifest and artifacts. The browser cannot prove the
-browser, web server or host operating system is trustworthy, and a
-compromised host can alter the page and its checks.
+browser, web server, host operating system or SharedWorker is trustworthy,
+and a compromised host can alter the page, its checks and its snapshot
+reports.
 
-The observer is read-only. Recovery actions belong to a separate signed
-recovery authority with user confirmation.
+The Task Manager has no stop, lock or repair actions. Those belong to a
+future authenticated and authorised control or recovery service with user
+confirmation and an audit log.

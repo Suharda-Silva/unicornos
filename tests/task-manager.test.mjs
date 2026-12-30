@@ -2,14 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   BOOT_MAGIC,
+  EXPECTED_KERNEL_SHA256,
   validateReleaseManifest,
   evaluateChecks,
   validateManifest,
 } from "../task-manager/verdict.js";
+import { ObserverClient } from "../task-manager/observer-client.js";
+import { renderPrincipals } from "../task-manager/live-view.js";
 
-const sha256 = "a".repeat(64);
+const sha256 = EXPECTED_KERNEL_SHA256;
 const manifest = {
-  version: "0.3.2",
+  version: "0.4.0",
   abi: 4,
   sha256,
   modules: ["clock", "vfs"],
@@ -21,7 +24,7 @@ const indexHash = "d".repeat(64);
 const archiveHash = "e".repeat(64);
 const releaseManifest = {
   manifestVersion: 1,
-  unikernVersion: "0.3.2",
+  unikernVersion: "0.4.0",
   abiVersion: 4,
   sourceCommit: "f".repeat(40),
   artifact: { name: "unikern.wasm", sha256 },
@@ -30,7 +33,7 @@ const releaseManifest = {
     { path: "modules/vfs.manifest.json", sha256: vfsManifestHash },
   ],
   bundle: {
-    name: "unikern-web-v0.3.2.zip",
+    name: "unikern-web-v0.4.0.zip",
     sha256: archiveHash,
     contents: [
       { path: "unikern.wasm", sha256 },
@@ -39,8 +42,35 @@ const releaseManifest = {
       { path: "modules/vfs.manifest.json", sha256: vfsManifestHash },
     ],
   },
-  buildWorkflow: { ref: "refs/tags/v0.3.2", runId: "123456" },
+  buildWorkflow: { ref: "refs/tags/v0.4.0", runId: "123456" },
 };
+
+function liveSnapshot(overrides = {}) {
+  return {
+    protocol: 1,
+    kernel: {
+      version: "0.4.0",
+      abi: 4,
+      bootState: "running",
+      uptimeTicks: 12,
+      uptimeSeconds: 12,
+    },
+    securityMode: 1,
+    modules: [
+      { id: 1, name: "clock", state: "running", crashes: 0, capabilities: ["clock"], startable: true },
+      { id: 2, name: "vfs", state: "stopped", crashes: 0, capabilities: [], startable: false },
+    ],
+    ipc: { sent: 3, received: 2, dropped: 0, denied: 0, depth: 1 },
+    events: {
+      retained: 1,
+      total: 1,
+      oldestSequence: 0,
+      entries: [{ sequence: 0, moduleId: 1, state: "running" }],
+    },
+    principals: [{ id: "client-1", role: "observer", connectedAt: "2026-01-01T00:00:00.000Z" }],
+    ...overrides,
+  };
+}
 
 function healthyFacts(overrides = {}) {
   return {
@@ -145,6 +175,21 @@ test("wrong hash is compromised and missing hash is only warning", () => {
   );
 });
 
+test("artifact hash is checked against the pin without a usable manifest hash", () => {
+  for (const overrides of [
+    { manifest: null, manifestProblems: [] },
+    { manifest: { ...manifest, sha256: "" }, manifestProblems: [] },
+  ]) {
+    const result = evaluateChecks(healthyFacts({
+      ...overrides,
+      sha256: "9".repeat(64),
+    }));
+    assert.equal(result.verdict, "compromised");
+    assert.ok(result.checks.some(check =>
+      check.label === "Artifact SHA-256 does not match the Task Manager pin"));
+  }
+});
+
 test("wrong ABI and module-control capability are compromised", () => {
   assert.equal(evaluateChecks(healthyFacts({ abi: 3 })).verdict, "compromised");
   const modules = healthyFacts().modules;
@@ -184,4 +229,136 @@ test("truncated event log is warning with sequence detail", () => {
   const result = evaluateChecks(healthyFacts({ eventCount: 32, oldestEventSequence: 8 }));
   assert.equal(result.verdict, "warning");
   assert.ok(result.checks.some(check => check.detail.includes("oldest retained sequence is 8")));
+});
+
+test("fresh live snapshot feeds behavioural health checks", () => {
+  const facts = healthyFacts({ attestationState: "attested" });
+  delete facts.modules;
+  delete facts.moduleCount;
+  delete facts.eventCount;
+  delete facts.oldestEventSequence;
+  delete facts.abi;
+  delete facts.magic;
+  delete facts.securityMode;
+  const result = evaluateChecks({
+    ...facts,
+    liveSnapshot: liveSnapshot(),
+    liveSnapshotReceivedAt: 1000,
+    now: 2000,
+  });
+  assert.equal(result.verdict, "healthy");
+  assert.ok(result.checks.some(check => check.label === "Live host snapshot is fresh"));
+  assert.ok(result.checks.some(check => check.label === "Live IPC counters received"));
+});
+
+test("missing and stale live snapshots never report healthy", () => {
+  for (const facts of [
+    { liveSnapshot: null },
+    { liveSnapshot: liveSnapshot(), liveSnapshotReceivedAt: 1000, now: 7000 },
+  ]) {
+    const result = evaluateChecks({
+      ...healthyFacts({ attestationState: "attested" }),
+      ...facts,
+    });
+    assert.equal(result.verdict, "warning");
+    assert.ok(result.checks.some(check =>
+      check.category === "behaviour" &&
+      /unavailable|stale/.test(check.label)));
+  }
+});
+
+test("live crashes, truncation and module-control capability affect behavioural health", () => {
+  const snapshot = liveSnapshot({
+    modules: [
+      { id: 1, name: "clock", state: "crashed", crashes: 1, capabilities: ["module"], startable: true },
+      { id: 2, name: "vfs", state: "stopped", crashes: 0, capabilities: [], startable: false },
+    ],
+    events: {
+      retained: 32,
+      total: 40,
+      oldestSequence: 8,
+      entries: Array.from({ length: 32 }, (_, index) => ({
+        sequence: index + 8,
+        moduleId: 1,
+        state: "running",
+      })),
+    },
+  });
+  const result = evaluateChecks({
+    ...healthyFacts({ attestationState: "attested" }),
+    liveSnapshot: snapshot,
+    liveSnapshotReceivedAt: 1000,
+    now: 2000,
+  });
+  assert.equal(result.verdict, "compromised");
+  assert.ok(result.checks.some(check => check.label === "Live modules report crashes"));
+  assert.ok(result.checks.some(check => check.label === "Live event log has been truncated"));
+  assert.ok(result.checks.some(check => check.label === "A live module reports module-control capability"));
+});
+
+test("observer client only emits protocol-v1 read-only message types", () => {
+  const messages = [];
+  const listeners = new Map();
+  const port = {
+    addEventListener: (type, listener) => listeners.set(type, listener),
+    postMessage: message => messages.push(message),
+    start() {},
+    close() {},
+    dispatch(type, data) {
+      listeners.get(type)?.({ data });
+    },
+  };
+  const observer = new ObserverClient({
+    workerFactory: () => ({ port, addEventListener() {} }),
+  });
+
+  observer.connect();
+  assert.deepEqual(messages[0], { type: "connect", protocol: 1, role: "observer" });
+  port.dispatch("message", { type: "connected", protocol: 1, role: "observer" });
+  port.dispatch("message", {
+    type: "response",
+    requestId: messages.find(message => message.type === "snapshot").requestId,
+    snapshot: liveSnapshot(),
+  });
+  observer.dispose();
+
+  assert.deepEqual(
+    messages.map(message => message.type),
+    ["connect", "snapshot", "subscribe", "disconnect"],
+  );
+  assert.ok(messages.every(message =>
+    ["connect", "snapshot", "subscribe", "unsubscribe", "disconnect"].includes(message.type)));
+  assert.equal(observer.send, undefined);
+  assert.equal(observer.command, undefined);
+  assert.equal(observer.start, undefined);
+  assert.equal(observer.stop, undefined);
+});
+
+test("principals render as unverified same-origin client data", () => {
+  const previousDocument = globalThis.document;
+  globalThis.document = {
+    createElement: tagName => ({
+      tagName,
+      children: [],
+      append(child) { this.children.push(child); },
+      replaceChildren(...children) { this.children = children; },
+      set textContent(value) { this.text = value; },
+      get textContent() { return this.text; },
+    }),
+  };
+  try {
+    const body = {
+      children: [],
+      replaceChildren(...children) { this.children = children; },
+      append(child) { this.children.push(child); },
+    };
+    renderPrincipals(body, liveSnapshot().principals);
+    assert.deepEqual(body.children[0].children.map(cell => cell.textContent), [
+      "client-1",
+      "observer",
+      "2026-01-01T00:00:00.000Z",
+    ]);
+  } finally {
+    globalThis.document = previousDocument;
+  }
 });
