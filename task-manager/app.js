@@ -9,6 +9,7 @@ import {
   evaluateChecks,
   unsigned,
   validateManifest,
+  validateReleaseManifest,
 } from "./verdict.js";
 
 // Canonical artifact name. Fallbacks are a temporary migration aid for
@@ -90,6 +91,50 @@ async function loadManifest() {
   }
 }
 
+async function loadReleaseManifest() {
+  try {
+    const response = await fetch("unikern-release-manifest.json", { cache: "no-store" });
+    if (response.status === 404) return { manifest: null, status: "missing" };
+    if (!response.ok) return { manifest: null, status: "error", error: `HTTP ${response.status}` };
+    try {
+      return { manifest: await response.json(), status: "available" };
+    } catch {
+      return { manifest: null, status: "malformed", error: "invalid JSON" };
+    }
+  } catch {
+    return { manifest: null, status: "error", error: "release manifest could not be fetched" };
+  }
+}
+
+async function inspectReleaseFiles(releaseManifest, releaseManifestProblems, kernelName, artifactHash) {
+  const bundleFileHashes = {};
+  let bundleArchiveSha256 = null;
+  if (!releaseManifest || releaseManifestProblems.length) {
+    return { bundleArchiveSha256, bundleFileHashes };
+  }
+
+  bundleFileHashes["unikern.wasm"] = kernelName === "unikern.wasm" ? artifactHash : null;
+  for (const entry of releaseManifest.moduleManifests) {
+    try {
+      const response = await fetch(entry.path.split("/").map(encodeURIComponent).join("/"), {
+        cache: "no-store",
+      });
+      if (response.ok) bundleFileHashes[entry.path] = await digest(await response.arrayBuffer());
+      else bundleFileHashes[entry.path] = null;
+    } catch {
+      bundleFileHashes[entry.path] = null;
+    }
+  }
+
+  try {
+    const response = await fetch(encodeURIComponent(releaseManifest.bundle.name), { cache: "no-store" });
+    if (response.ok) bundleArchiveSha256 = await digest(await response.arrayBuffer());
+  } catch {
+    // The release archive is optional in a locally served Task Manager folder.
+  }
+  return { bundleArchiveSha256, bundleFileHashes };
+}
+
 function readName(kernel, index) {
   const ptr = unsigned(kernel.unikern_module_name_ptr(index));
   const len = unsigned(kernel.unikern_module_name_len(index));
@@ -105,11 +150,26 @@ async function main() {
   const sha256 = await digest(bytes);
   const manifest = await loadManifest();
   const manifestProblems = validateManifest(manifest);
+  const releaseManifestResult = await loadReleaseManifest();
+  const releaseManifest = releaseManifestResult.manifest;
+  const releaseManifestProblems = releaseManifest
+    ? validateReleaseManifest(releaseManifest)
+    : [];
+  const { bundleArchiveSha256, bundleFileHashes } = await inspectReleaseFiles(
+    releaseManifest,
+    releaseManifestProblems,
+    kernelName,
+    sha256,
+  );
 
   fact("Artifact", kernelName);
   fact("SHA-256", sha256);
   fact("Expected ABI", String(EXPECTED_ABI));
   fact("Manifest", manifest ? `version ${manifest.version}` : "missing");
+  fact(
+    "Release manifest",
+    releaseManifest ? `UniKern ${releaseManifest.unikernVersion}` : releaseManifestResult.status,
+  );
   fact("Observation scope", "private kernel copy, not the live terminal instance");
 
   const module = await WebAssembly.compile(bytes);
@@ -120,17 +180,50 @@ async function main() {
   // Structural checks happen before instantiation or any kernel call. A
   // malformed artifact gets a compromised verdict, not a generic failure.
   if (missingExports.length || imports.length) {
-    renderVerdict(
-      evaluateChecks({
-        imports,
-        missingExports,
-        manifest,
-        manifestProblems,
-        sha256,
-        modules: [],
-      }),
-    );
+    const result = evaluateChecks({
+      imports,
+      missingExports,
+      manifest,
+      manifestProblems,
+      releaseManifest,
+      releaseManifestProblems,
+      releaseManifestStatus: releaseManifestResult.status,
+      releaseManifestError: releaseManifestResult.status === "malformed"
+        ? releaseManifestResult.error
+        : undefined,
+      kernelName,
+      bundleFileHashes,
+      bundleArchiveSha256,
+      sha256,
+      modules: [],
+    });
+    fact("Attestation", result.attestationState);
+    renderVerdict(result);
     emptyRow(modulesNode, 6, "Kernel was not instantiated because structural checks failed.");
+    emptyRow(eventsNode, 4, "No events inspected.");
+    return;
+  }
+
+  const releaseChecks = evaluateChecks({
+    imports,
+    missingExports,
+    manifest,
+    manifestProblems,
+    releaseManifest,
+    releaseManifestProblems,
+    releaseManifestStatus: releaseManifestResult.status,
+    releaseManifestError: releaseManifestResult.status === "malformed"
+      ? releaseManifestResult.error
+      : undefined,
+    kernelName,
+    bundleFileHashes,
+    bundleArchiveSha256,
+    sha256,
+  });
+  if (releaseChecks.verdict === "compromised") {
+    fact("Attestation", releaseChecks.attestationState);
+    renderVerdict(releaseChecks);
+    emptyRow(modulesNode, 6, "Kernel was not instantiated because release integrity checks failed.");
     emptyRow(eventsNode, 4, "No events inspected.");
     return;
   }
@@ -202,22 +295,31 @@ async function main() {
   }
   if (eventCount === 0) emptyRow(eventsNode, 4, "No events recorded yet.");
 
-  renderVerdict(
-    evaluateChecks({
-      imports,
-      missingExports,
-      magic,
-      abi,
-      securityMode,
-      manifest,
-      manifestProblems,
-      sha256,
-      moduleCount,
-      modules,
-      eventCount,
-      oldestEventSequence,
-    }),
-  );
+  const result = evaluateChecks({
+    imports,
+    missingExports,
+    magic,
+    abi,
+    securityMode,
+    manifest,
+    manifestProblems,
+    releaseManifest,
+    releaseManifestProblems,
+    releaseManifestStatus: releaseManifestResult.status,
+    releaseManifestError: releaseManifestResult.status === "malformed"
+      ? releaseManifestResult.error
+      : undefined,
+    kernelName,
+    bundleFileHashes,
+    bundleArchiveSha256,
+    sha256,
+    moduleCount,
+    modules,
+    eventCount,
+    oldestEventSequence,
+  });
+  fact("Attestation", result.attestationState);
+  renderVerdict(result);
 }
 
 main().catch(error => {
