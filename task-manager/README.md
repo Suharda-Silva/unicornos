@@ -40,9 +40,9 @@ not start a substitute kernel and shows artifact-only results.
 
 ## Release manifest
 
-`kernel-manifest.json` pins UniKern 0.6.0, ABI 4, the expected SHA-256,
+`kernel-manifest.json` pins UniKern 0.7.0, ABI 4, the expected SHA-256,
 expected modules and bootloader artifact name. The pinned WASM SHA-256 is
-`f5f88f6b8b1b5e9a915db9f3c8601e78a40537e197fb17bfc1dac9bc20fd8f40`.
+`0f71eef407003102cab8945137f3aaa763fc6bcf31ef206edbf4d226c497260b`.
 `unikern-release-manifest.json` is the release's v1 content manifest. Keep it
 beside `unikern.wasm`:
 
@@ -58,11 +58,15 @@ compiles the WASM to inspect imports and exports, but does not instantiate it.
 It does not unpack the web bundle archive or independently authenticate
 release metadata.
 
-UniKern 0.6.0's x86-64 native boot in QEMU is evidenced by UniKern-side CI.
-This is not a Task Manager verification: it observes the browser host and
-does not verify native boot, SMP readiness or crypto boundaries. SMP readiness,
-crypto boundaries and anti-automation remain decision records only, not
-implemented or verified capabilities.
+UniKern 0.7.0's interrupts, PIT timer and round-robin scheduler foundations
+have UniKern-side QEMU CI evidence on a single core. This is not a Task Manager
+verification: it observes the browser host and does not verify native
+scheduling, SMP or crypto. SMP, crypto boundaries and anti-automation remain
+decision records only, not implemented or verified capabilities.
+
+Future desktop UI direction: place the status pill on the left and window
+controls on the right, ordered green for restore/snap, yellow for minimise and
+red for close. This is a documentation note, not an implemented UI change.
 
 Verdict rules:
 

@@ -35,10 +35,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 | Compatibility layers | Kernel build artifacts |
 | Installer and integrated releases | Release provenance for kernel artifacts |
 
-## Current status: v0.6.0 UniKern pin
+## Current status: v0.7.0 UniKern pin
 
 The first system component is the read-only Task Manager in
-[`task-manager/`](task-manager/). Against the pinned UniKern 0.6.0, ABI 4
+[`task-manager/`](task-manager/). Against the pinned UniKern 0.7.0, ABI 4
 artifact, it:
 
 - Loads only the canonical `unikern.wasm` artifact.
@@ -78,11 +78,11 @@ read-only enforcement is protocol policy, not cryptographic isolation. Stop,
 lock and repair actions belong to a future authenticated control or recovery
 service and are not available in the Task Manager.
 
-UniKern 0.6.0's x86-64 native boot in QEMU is evidenced by UniKern-side CI.
-The Task Manager still observes the browser host; it does not verify native
-boot, SMP readiness or crypto boundaries. SMP readiness, crypto boundaries
-and anti-automation remain decision records only, not implemented or verified
-capabilities.
+UniKern 0.7.0's interrupts, PIT timer and round-robin scheduler foundations
+have UniKern-side QEMU CI evidence on a single core. The Task Manager still
+observes the browser host; it does not verify native scheduling, SMP or crypto.
+SMP, crypto boundaries and anti-automation remain decision records only, not
+implemented or verified capabilities.
 
 ## Trust boundary
 
@@ -99,8 +99,8 @@ measured boot and hardware roots of trust where available.
 
 UnicornOS consumes pinned UniKern releases rather than copying kernel source.
 
-- Pin UniKern 0.6.0, ABI 4 and SHA-256
-  `f5f88f6b8b1b5e9a915db9f3c8601e78a40537e197fb17bfc1dac9bc20fd8f40` in
+- Pin UniKern 0.7.0, ABI 4 and SHA-256
+  `0f71eef407003102cab8945137f3aaa763fc6bcf31ef206edbf4d226c497260b` in
   `task-manager/kernel-manifest.json`.
 - Check v1 release manifest content and hash bindings. This does not verify
   GitHub build provenance.
@@ -122,11 +122,15 @@ UnicornOS consumes pinned UniKern releases rather than copying kernel source.
    The Task Manager remains a browser-host observer and does not verify native
    boot, SMP readiness or crypto boundaries. SMP readiness, crypto boundaries
    and anti-automation remain decision records only.
-6. Real modules, IPC delivery and VFS.
-7. Host bridge permissions and capability-scoped MCP service.
-8. Desktop shell with file manager and super-settings application.
-9. Native RISC-V and later ARM boot.
-10. Defined Windows and Linux application compatibility subset with a public
+6. v0.7.0: UniKern interrupts, PIT timer and round-robin scheduler foundations,
+   with single-core QEMU CI evidence on the UniKern side. The Task Manager
+   observes the browser host and does not verify native scheduling, SMP or
+   crypto.
+7. Real modules, IPC delivery and VFS.
+8. Host bridge permissions and capability-scoped MCP service.
+9. Desktop shell with file manager and super-settings application.
+10. Native RISC-V and later ARM boot.
+11. Defined Windows and Linux application compatibility subset with a public
    matrix. Selected Win32 and DirectX games may run through a compatibility
    layer; a blanket Windows or Xbox games promise is not made.
 

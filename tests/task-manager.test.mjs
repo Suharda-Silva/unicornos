@@ -15,7 +15,7 @@ import { renderPrincipals } from "../task-manager/live-view.js";
 
 const sha256 = EXPECTED_KERNEL_SHA256;
 const manifest = {
-  version: "0.6.0",
+  version: "0.7.0",
   abi: 4,
   sha256,
   modules: ["clock", "vfs"],
@@ -27,7 +27,7 @@ const indexHash = "d".repeat(64);
 const archiveHash = "e".repeat(64);
 const releaseManifest = {
   manifestVersion: 1,
-  unikernVersion: "0.6.0",
+  unikernVersion: "0.7.0",
   abiVersion: 4,
   sourceCommit: "f".repeat(40),
   artifact: { name: "unikern.wasm", sha256 },
@@ -36,7 +36,7 @@ const releaseManifest = {
     { path: "modules/vfs.manifest.json", sha256: vfsManifestHash },
   ],
   bundle: {
-    name: "unikern-web-v0.6.0.zip",
+    name: "unikern-web-v0.7.0.zip",
     sha256: archiveHash,
     contents: [
       { path: "unikern.wasm", sha256 },
@@ -45,15 +45,15 @@ const releaseManifest = {
       { path: "modules/vfs.manifest.json", sha256: vfsManifestHash },
     ],
   },
-  buildWorkflow: { ref: "refs/tags/v0.6.0", runId: "123456" },
+  buildWorkflow: { ref: "refs/tags/v0.7.0", runId: "123456" },
 };
 
 test("Task Manager pin matches its kernel manifest", () => {
   const kernelManifest = JSON.parse(
     readFileSync(new URL("../task-manager/kernel-manifest.json", import.meta.url), "utf8"),
   );
-  assert.equal(EXPECTED_KERNEL_VERSION, "0.6.0");
-  assert.equal(EXPECTED_KERNEL_SHA256, "f5f88f6b8b1b5e9a915db9f3c8601e78a40537e197fb17bfc1dac9bc20fd8f40");
+  assert.equal(EXPECTED_KERNEL_VERSION, "0.7.0");
+  assert.equal(EXPECTED_KERNEL_SHA256, "0f71eef407003102cab8945137f3aaa763fc6bcf31ef206edbf4d226c497260b");
   assert.equal(kernelManifest.version, EXPECTED_KERNEL_VERSION);
   assert.equal(kernelManifest.abi, EXPECTED_ABI);
   assert.equal(kernelManifest.sha256, EXPECTED_KERNEL_SHA256);
@@ -63,7 +63,7 @@ function liveSnapshot(overrides = {}) {
   return {
     protocol: 1,
     kernel: {
-      version: "0.6.0",
+      version: "0.7.0",
       abi: 4,
       bootState: "running",
       uptimeTicks: 12,
