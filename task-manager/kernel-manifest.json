@@ -1,7 +1,7 @@
 {
-  "version": "0.5.0",
+  "version": "0.6.0",
   "abi": 4,
-  "sha256": "51faee413374d0ec7aafc99292d0234f5ad880ffaeba97309fbb8137c078d1fe",
+  "sha256": "f5f88f6b8b1b5e9a915db9f3c8601e78a40537e197fb17bfc1dac9bc20fd8f40",
   "modules": ["clock", "vfs"],
   "bootloader": {
     "name": "browser-wasm",
