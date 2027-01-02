@@ -1,7 +1,7 @@
 export const BOOT_MAGIC = 0x554e494b;
 export const EXPECTED_ABI = 4;
-export const EXPECTED_KERNEL_VERSION = "0.7.0";
-export const EXPECTED_KERNEL_SHA256 = "0f71eef407003102cab8945137f3aaa763fc6bcf31ef206edbf4d226c497260b";
+export const EXPECTED_KERNEL_VERSION = "0.8.0";
+export const EXPECTED_KERNEL_SHA256 = "dd114f37facc02cee6f59cf32d46138af614c9f85715f3ba03cc8d0ea8fcc0a4";
 export const MAX_MODULES = 64;
 export const MAX_RETAINED_EVENTS = 32;
 export const MAX_SNAPSHOT_AGE_MS = 5000;

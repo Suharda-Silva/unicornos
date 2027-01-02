@@ -19,8 +19,8 @@ place.
 ## Security claims
 
 The Task Manager observer is read-only and separate from any recovery
-authority. For the pinned UniKern 0.7.0, ABI 4 artifact, it checks the exact
-WASM SHA-256 (`0f71eef407003102cab8945137f3aaa763fc6bcf31ef206edbf4d226c497260b`)
+authority. For the pinned UniKern 0.8.0, ABI 4 artifact, it checks the exact
+WASM SHA-256 (`dd114f37facc02cee6f59cf32d46138af614c9f85715f3ba03cc8d0ea8fcc0a4`)
 against the local pin and the v1 release manifest. It validates
 manifest structure and internal artifact, module manifest and bundle hash
 bindings, and checks module files and the bundle archive when available.
@@ -53,8 +53,8 @@ require a future authenticated and authorised control or recovery service
 with confirmation and audit logging. No offline project signing key or
 native secure-boot attestation is implemented.
 
-UniKern 0.7.0's interrupts, PIT timer and round-robin scheduler foundations
-have UniKern-side QEMU CI evidence on a single core. This is not a Task Manager
-verification: it observes the browser host and does not verify native
-scheduling, SMP or crypto. SMP, crypto boundaries and anti-automation remain
-decision records only, not implemented or verified capabilities.
+UniKern 0.8.0's memory foundations have UniKern-side QEMU CI evidence. This is
+not a Task Manager verification: it still observes the browser host and does
+not verify native memory management, scheduling, SMP or crypto. SMP, crypto
+boundaries and anti-automation remain decision records only, not implemented
+or verified capabilities.
