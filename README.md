@@ -35,10 +35,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 | Compatibility layers | Kernel build artifacts |
 | Installer and integrated releases | Release provenance for kernel artifacts |
 
-## Current status: v0.4.0 live observer
+## Current status: v0.5.0 portable core
 
 The first system component is the read-only Task Manager in
-[`task-manager/`](task-manager/). Against the pinned UniKern 0.4.0, ABI 4 artifact, it:
+[`task-manager/`](task-manager/). Against the pinned UniKern 0.5.0, ABI 4
+artifact of 26,713 bytes, it:
 
 - Loads only the canonical `unikern.wasm` artifact.
 - Checks imports and required exports structurally without instantiating the
@@ -77,6 +78,11 @@ read-only enforcement is protocol policy, not cryptographic isolation. Stop,
 lock and repair actions belong to a future authenticated control or recovery
 service and are not available in the Task Manager.
 
+The portable core milestone is UniKern-side: its HAL boundary, deterministic
+native simulator and CI `x86_64-unknown-none` core check provide evidence for
+the portable core. The Task Manager still observes the browser host; it does
+not verify native boot.
+
 ## Trust boundary
 
 The Task Manager observer is read-only. Repair and rollback belong to a
@@ -92,8 +98,8 @@ measured boot and hardware roots of trust where available.
 
 UnicornOS consumes pinned UniKern releases rather than copying kernel source.
 
-- Pin UniKern 0.4.0, ABI 4 and SHA-256
-  `6e7cea81bbb534a19e3b0ad77cc8e4b7a4ee937991063f0efd69d8b6750b86b7` in
+- Pin UniKern 0.5.0, ABI 4 and SHA-256
+  `51faee413374d0ec7aafc99292d0234f5ad880ffaeba97309fbb8137c078d1fe` in
   `task-manager/kernel-manifest.json`.
 - Check v1 release manifest content and hash bindings. This does not verify
   GitHub build provenance.
@@ -109,7 +115,9 @@ UnicornOS consumes pinned UniKern releases rather than copying kernel source.
 2. v0.3.2: release manifest content verification and explicit attestation
    status; browser provenance verification remains unimplemented.
 3. v0.4.0: single live kernel host worker and read-only Task Manager observer.
-4. v0.5.0: portable core adapters and deterministic simulator.
+4. v0.5.0: UniKern portable core adapters, deterministic native simulator and
+   bare-metal core check; the UnicornOS Task Manager remains a browser-host
+   observer and does not verify native boot.
 5. Real modules, IPC delivery and VFS.
 6. Host bridge permissions and capability-scoped MCP service.
 7. Desktop shell with file manager and super-settings application.

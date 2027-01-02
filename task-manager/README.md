@@ -40,9 +40,9 @@ not start a substitute kernel and shows artifact-only results.
 
 ## Release manifest
 
-`kernel-manifest.json` pins UniKern 0.4.0, ABI 4, the expected SHA-256,
+`kernel-manifest.json` pins UniKern 0.5.0, ABI 4, the expected SHA-256,
 expected modules and bootloader artifact name. The pinned WASM SHA-256 is
-`6e7cea81bbb534a19e3b0ad77cc8e4b7a4ee937991063f0efd69d8b6750b86b7`.
+`51faee413374d0ec7aafc99292d0234f5ad880ffaeba97309fbb8137c078d1fe`.
 `unikern-release-manifest.json` is the release's v1 content manifest. Keep it
 beside `unikern.wasm`:
 
@@ -57,6 +57,11 @@ and the web bundle archive when available alongside the Task Manager. It
 compiles the WASM to inspect imports and exports, but does not instantiate it.
 It does not unpack the web bundle archive or independently authenticate
 release metadata.
+
+UniKern's portable-core milestone includes its Rust HAL boundary, deterministic
+native simulator and CI `x86_64-unknown-none` core check. These are UniKern-side
+evidence only: the Task Manager observes the browser host and does not verify
+native boot.
 
 Verdict rules:
 
