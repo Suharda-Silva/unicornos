@@ -35,10 +35,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 | Compatibility layers | Kernel build artifacts |
 | Installer and integrated releases | Release provenance for kernel artifacts |
 
-## Current status: v0.7.0 UniKern pin
+## Current status: v0.8.0 UniKern pin
 
 The first system component is the read-only Task Manager in
-[`task-manager/`](task-manager/). Against the pinned UniKern 0.7.0, ABI 4
+[`task-manager/`](task-manager/). Against the pinned UniKern 0.8.0, ABI 4
 artifact, it:
 
 - Loads only the canonical `unikern.wasm` artifact.
@@ -78,9 +78,9 @@ read-only enforcement is protocol policy, not cryptographic isolation. Stop,
 lock and repair actions belong to a future authenticated control or recovery
 service and are not available in the Task Manager.
 
-UniKern 0.7.0's interrupts, PIT timer and round-robin scheduler foundations
-have UniKern-side QEMU CI evidence on a single core. The Task Manager still
-observes the browser host; it does not verify native scheduling, SMP or crypto.
+UniKern 0.8.0's memory foundations have UniKern-side QEMU CI evidence. This is
+not Task Manager verification: it still observes the browser host and does not
+verify native memory management, scheduling, SMP or crypto.
 SMP, crypto boundaries and anti-automation remain decision records only, not
 implemented or verified capabilities.
 
@@ -99,8 +99,8 @@ measured boot and hardware roots of trust where available.
 
 UnicornOS consumes pinned UniKern releases rather than copying kernel source.
 
-- Pin UniKern 0.7.0, ABI 4 and SHA-256
-  `0f71eef407003102cab8945137f3aaa763fc6bcf31ef206edbf4d226c497260b` in
+- Pin UniKern 0.8.0, ABI 4 and SHA-256
+  `dd114f37facc02cee6f59cf32d46138af614c9f85715f3ba03cc8d0ea8fcc0a4` in
   `task-manager/kernel-manifest.json`.
 - Check v1 release manifest content and hash bindings. This does not verify
   GitHub build provenance.
@@ -126,11 +126,14 @@ UnicornOS consumes pinned UniKern releases rather than copying kernel source.
    with single-core QEMU CI evidence on the UniKern side. The Task Manager
    observes the browser host and does not verify native scheduling, SMP or
    crypto.
-7. Real modules, IPC delivery and VFS.
-8. Host bridge permissions and capability-scoped MCP service.
-9. Desktop shell with file manager and super-settings application.
-10. Native RISC-V and later ARM boot.
-11. Defined Windows and Linux application compatibility subset with a public
+7. v0.8.0: UniKern memory foundations, with QEMU CI evidence on the UniKern
+   side. The Task Manager remains a browser-host observer and does not verify
+   native memory management.
+8. Real modules, IPC delivery and VFS.
+9. Host bridge permissions and capability-scoped MCP service.
+10. Desktop shell with file manager and super-settings application.
+11. Native RISC-V and later ARM boot.
+12. Defined Windows and Linux application compatibility subset with a public
    matrix. Selected Win32 and DirectX games may run through a compatibility
    layer; a blanket Windows or Xbox games promise is not made.
 
